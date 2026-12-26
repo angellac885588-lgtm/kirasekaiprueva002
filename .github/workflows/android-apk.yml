@@ -16,7 +16,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Setup Node.js 22
+      - name: Setup Node.js 20
         uses: actions/setup-node@v4
         with:
           node-version: '20'
@@ -38,6 +38,11 @@ jobs:
 
       - name: Prepare Android project & permissions
         run: |
+          if [ -f "capacitor.config.ts" ]; then
+            npx esbuild capacitor.config.ts --bundle --platform=node --format=cjs --outfile=capacitor.config.cjs
+            node -e "const cfg = require('./capacitor.config.cjs'); require('fs').writeFileSync('capacitor.config.json', JSON.stringify(cfg.default || cfg, null, 2));"
+            rm -f capacitor.config.ts capacitor.config.cjs
+          fi
           if [ -f "scripts/prepare-android.mjs" ]; then
             node scripts/prepare-android.mjs
           elif [ -f "scripts/prepare-android.js" ]; then
