@@ -28,24 +28,33 @@ jobs:
           java-version: '21'
 
       - name: Install web dependencies
-        run: npm install --no-audit --no-fund
+        run: npm install --no-audit --no-fund --legacy-peer-deps
 
       - name: Build web app (dist/)
         run: npm run build
 
       - name: Install Capacitor Android tooling
-        run: npm install --no-save --no-audit --no-fund @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
+        run: npm install --no-save --no-audit --no-fund --legacy-peer-deps @capacitor/core@^7 @capacitor/cli@^7 @capacitor/android@^7
 
       - name: Prepare Android project & permissions
-        run: npm run android:prepare
+        run: |
+          if [ -f "scripts/prepare-android.mjs" ]; then
+            node scripts/prepare-android.mjs
+          elif [ -f "scripts/prepare-android.js" ]; then
+            node scripts/prepare-android.js
+          elif [ -f "scripts/prepare-android.sh" ]; then
+            bash scripts/prepare-android.sh
+          else
+            npx cap add android || true
+            npx cap sync android
+          fi
 
       - name: Build Debug APK
         working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KiraSekai-debug-apk
+          name: app-debug
           path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
